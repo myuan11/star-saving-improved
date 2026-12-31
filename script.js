@@ -40,6 +40,10 @@ let currentEditingDate = '';
 // 偵測是否在 LINE / IG / FB / Threads 等 App 內建瀏覽器
 function isInAppBrowser() {
     const ua = navigator.userAgent || '';
+    // 如果是從「主畫面捷徑」打開的 (PWA standalone 模式)，就不算內建瀏覽器
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) return false;
+
     return /Line|Instagram|FBAN|FBAV|Threads|MicroMessenger/i.test(ua);
 }
 
