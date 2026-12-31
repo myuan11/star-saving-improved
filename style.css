@@ -26,7 +26,8 @@ html {
 body {
     font-family: "PingFang TC", "Microsoft JhengHei", -apple-system, sans-serif;
     margin: 0;
-    padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)) 16px;
+    /* 上方增加到 40px + 安全區域，讓名字與日期完全避開狀態列霧化區 */
+    padding: calc(40px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)) 16px;
     min-height: 100vh;
     min-height: 100dvh;
     color: var(--text-main);
@@ -77,7 +78,7 @@ header {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
 }
 
@@ -337,15 +338,6 @@ h1 {
 
 .file-label {
     cursor: pointer;
-}
-
-.bg-actions {
-    display: flex;
-    gap: 8px;
-}
-
-.bg-actions > * {
-    flex: 1;
 }
 
 /* 歷史帳本 */
@@ -631,17 +623,4 @@ h1 {
     background: var(--card-bg);
     border: 1px dashed var(--card-border);
     border-radius: 16px;
-}
-
-/* 自訂背景圖遮罩（滿版） */
-body.has-custom-bg {
-    background-size: cover !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
-    background-attachment: fixed !important;
-}
-
-body.has-custom-bg .stars-bg {
-    background: rgba(8, 12, 26, 0.55) !important;
-    opacity: 1 !important;
 }
