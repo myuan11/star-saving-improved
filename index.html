@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ 2027 繁星追星存錢帳本</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="追星存錢">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="stars-bg"></div>
+    <div class="container">
+        <header>
+            <div class="top-bar">
+                <div id="auth-area" class="auth-area">
+                    <button id="login-btn" class="auth-btn" onclick="loginWithGoogle()">🔑 Google 登入同步</button>
+                    <div id="user-info" class="user-info" style="display:none;">
+                        <span id="user-name"></span>
+                        <button class="auth-btn logout-btn" onclick="logoutGoogle()">登出</button>
+                    </div>
+                </div>
+                <div id="current-date" class="date-header"></div>
+            </div>
+            <h1>✨ 2027 追星存錢帳本</h1>
+            <p class="subtitle">收藏每一份心動，把喜歡變成星星存起來</p>
+            <div id="sync-status" class="sync-status">目前為本機模式（登入即可跨裝置即時同步）</div>
+        </header>
+
+        <!-- 分頁導覽 -->
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('home')">今日紀錄</button>
+            <button class="tab-btn" onclick="switchTab('history')">歷史帳本</button>
+            <button class="tab-btn" onclick="switchTab('settings')">管理與設定</button>
+        </nav>
+
+        <!-- 分頁 1：今日紀錄 -->
+        <section id="tab-home" class="tab-content active">
+            <div id="idol-list" class="idol-list"></div>
+
+            <div class="summary-card">
+                <div class="today-total-row">
+                    <span>今日待結算星星</span>
+                    <span class="total-amount">$<span id="today-total">0</span></span>
+                </div>
+                <button onclick="settleDay()" class="action-btn settle-btn">✨ 完成今日結算並存入帳本</button>
+            </div>
+        </section>
+
+        <!-- 分頁 2：歷史帳本 -->
+        <section id="tab-history" class="tab-content">
+            <div class="history-header">
+                <div class="month-selector">
+                    <button onclick="changeMonth(-1)" class="icon-btn">◀</button>
+                    <h2 id="viewing-month-title">2027 年 1 月</h2>
+                    <button onclick="changeMonth(1)" class="icon-btn">▶</button>
+                </div>
+            </div>
+
+            <div class="stats-container">
+                <div class="stats-item">
+                    <span class="stats-label">本月總計</span>
+                    <span class="stats-value blue-val">$<span id="month-total-val">0</span></span>
+                </div>
+                <div class="stats-item">
+                    <span class="stats-label">今年累計</span>
+                    <span class="stats-value gold-val">$<span id="year-total-val">0</span></span>
+                </div>
+                <div class="stats-item">
+                    <span class="stats-label">歷史總計</span>
+                    <span class="stats-value purple-val">$<span id="all-time-total-val">0</span></span>
+                </div>
+            </div>
+
+            <p class="hint-text">點擊日期方格，可在下方修改或補記當天數據</p>
+            <div id="history-content" class="history-grid"></div>
+
+            <div id="edit-area-wrap" class="edit-section" style="display:none;">
+                <h3 id="edit-date-title">修改數據</h3>
+                <div id="idol-edit-list"></div>
+                <div class="edit-actions">
+                    <button onclick="confirmEdit()" class="action-btn settle-btn">✅ 儲存修改</button>
+                    <button onclick="closeEdit()" class="action-btn secondary-btn">取消</button>
+                </div>
+            </div>
+
+            <div class="stats-breakdown-card">
+                <h3>🌟 年度貢獻排行榜 (<span id="rank-year-label">2027</span>)</h3>
+                <div id="ranking-list"></div>
+            </div>
+        </section>
+
+        <!-- 分頁 3：管理與設定 -->
+        <section id="tab-settings" class="tab-content">
+            <div class="setting-card">
+                <h3>💰 單筆金額設定</h3>
+                <div class="rate-row">
+                    <label>限動 1 則 ($)</label>
+                    <input type="number" id="rate-story" min="0" value="1">
+                </div>
+                <div class="rate-row">
+                    <label>貼文 1 篇 ($)</label>
+                    <input type="number" id="rate-post" min="0" value="5">
+                </div>
+                <button onclick="saveRates()" class="action-btn primary-btn">儲存金額設定</button>
+            </div>
+
+            <div class="setting-card">
+                <h3>🖼️ 自訂背景圖片</h3>
+                <p class="hint-text">從手機相簿選一張喜歡的圖，系統會自動壓縮並同步到所有裝置（會自動加上微暗遮罩讓文字更清楚）。</p>
+                <div class="bg-actions">
+                    <label class="action-btn primary-btn file-label" style="margin-top:0;">
+                        📷 選擇背景圖片
+                        <input type="file" accept="image/*" onchange="uploadBgImage(event)" style="display:none;">
+                    </label>
+                    <button onclick="resetBgImage()" class="action-btn secondary-btn" style="margin-top:0;">恢復繁星背景</button>
+                </div>
+            </div>
+
+            <div class="setting-card">
+                <h3>➕ 新增追星對象</h3>
+                <div class="add-idol-row">
+                    <input type="text" id="new-idol-name" placeholder="輸入偶像名字...">
+                    <button onclick="addIdol()" class="small-btn gold-btn">新增</button>
+                </div>
+                <p class="hint-text">已封存的對象不會出現在首頁，但歷史紀錄與年度排行都會完整保留。</p>
+                <div id="manage-idol-list" class="manage-list"></div>
+            </div>
+
+            <div class="setting-card">
+                <h3>📦 報表匯出與資料備份</h3>
+                <button onclick="exportCSV()" class="action-btn outline-btn">📊 匯出年度統計報表 (CSV)</button>
+                <button onclick="exportBackup()" class="action-btn outline-btn">💾 匯出完整備份檔 (JSON)</button>
+                <label class="action-btn outline-btn file-label">
+                    📂 匯入備份檔還原
+                    <input type="file" id="import-file" accept=".json" onchange="importBackup(event)" style="display:none;">
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
