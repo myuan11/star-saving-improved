@@ -525,50 +525,60 @@ function renderManageList() {
     }).join('');
 }
 
-// --- 專為 iPhone Safari 優化的圖片壓縮與套用 ---
+// --- 圖片壓縮與套用（相容電腦與 iPhone Safari） ---
 function compressImage(file, maxSize, quality, isSquare, callback) {
     if (!file) {
         alert('沒有選到圖片檔案喔！');
         return;
     }
 
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = e => {
+        const dataUrl = e.target.result;
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('瀏覽器不支援 Canvas');
 
-    img.onload = () => {
-        try {
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                if (!w || !h) throw new Error('無法取得圖片尺寸');
 
-            if (isSquare) {
-                const size = Math.min(img.width, img.height);
-                const sx = (img.width - size) / 2;
-                const sy = (img.height - size) / 2;
-                canvas.width = maxSize;
-                canvas.height = maxSize;
-                ctx.drawImage(img, sx, sy, size, size, 0, 0, maxSize, maxSize);
-            } else {
-                const ratio = Math.min(maxSize / img.width, maxSize / img.height, 1);
-                canvas.width = Math.round(img.width * ratio);
-                canvas.height = Math.round(img.height * ratio);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                if (isSquare) {
+                    const size = Math.min(w, h);
+                    const sx = (w - size) / 2;
+                    const sy = (h - size) / 2;
+                    canvas.width = maxSize;
+                    canvas.height = maxSize;
+                    ctx.drawImage(img, sx, sy, size, size, 0, 0, maxSize, maxSize);
+                } else {
+                    const ratio = Math.min(maxSize / w, maxSize / h, 1);
+                    canvas.width = Math.max(1, Math.round(w * ratio));
+                    canvas.height = Math.max(1, Math.round(h * ratio));
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                }
+
+                const resultBase64 = canvas.toDataURL('image/jpeg', quality);
+                callback(resultBase64);
+            } catch (err) {
+                if (file.size < 450 * 1024) {
+                    callback(dataUrl);
+                } else {
+                    alert('圖片壓縮失敗：' + err.message + '\n\n請試著換一張檔案小一點的 JPG 或截圖。');
+                }
             }
-
-            const base64 = canvas.toDataURL('image/jpeg', quality);
-            URL.revokeObjectURL(objectUrl);
-            callback(base64);
-        } catch (err) {
-            URL.revokeObjectURL(objectUrl);
-            alert('圖片壓縮失敗：' + err.message);
-        }
+        };
+        img.onerror = () => {
+            alert('瀏覽器無法讀取這張圖片格式，請換一張 JPG / PNG 或螢幕截圖試試看！');
+        };
+        img.src = dataUrl;
     };
-
-    img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        alert('Safari 無法讀取這張圖片格式，請試著選一張「螢幕截圖」或 JPG 照片測試看看！');
+    reader.onerror = () => {
+        alert('檔案讀取失敗，請重試。');
     };
-
-    img.src = objectUrl;
+    reader.readAsDataURL(file);
 }
 
 function uploadIdolAvatar(event, idolId) {
