@@ -13,9 +13,6 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-// 強制本機持久登入（讓主畫面書籤與跨分頁都能維持登入狀態）
-auth.setPersistence(firebase.auth.Persistence.LOCAL).catch(() => {});
-
 const STORAGE_KEY = 'starSaving2027Data';
 
 function getDefaultData() {
@@ -23,8 +20,7 @@ function getDefaultData() {
         rates: { story: 1, post: 5 },
         idols: [],
         todayCounts: {},
-        history: {},
-        bgImage: ''
+        history: {}
     };
 }
 
@@ -121,7 +117,6 @@ auth.onAuthStateChanged(user => {
                 } catch {}
                 document.getElementById('rate-story').value = appData.rates.story;
                 document.getElementById('rate-post').value = appData.rates.post;
-                applyBackground();
                 renderHome();
                 renderManageList();
                 if (document.getElementById('tab-history').classList.contains('active')) {
@@ -152,7 +147,6 @@ window.onload = () => {
         `今天日期：${formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())}`;
     document.getElementById('rate-story').value = appData.rates.story;
     document.getElementById('rate-post').value = appData.rates.post;
-    applyBackground();
     renderHome();
     renderManageList();
 };
@@ -176,7 +170,6 @@ function switchTab(tab) {
 
 // --- 首頁邏輯 ---
 function renderHome() {
-    applyBackground();
     const listEl = document.getElementById('idol-list');
     const activeIdols = appData.idols.filter(i => !i.archived);
 
@@ -525,7 +518,7 @@ function renderManageList() {
     }).join('');
 }
 
-// --- 穩定版圖片壓縮（多大都能自動壓小，不再亂報太大） ---
+// --- 穩定版頭貼壓縮 ---
 function compressImage(file, maxSize, quality, isSquare, callback) {
     if (!file) return;
 
@@ -554,7 +547,6 @@ function compressImage(file, maxSize, quality, isSquare, callback) {
                 }
 
                 let base64 = canvas.toDataURL('image/jpeg', quality);
-                // 如果還是太大，再自動降一階畫質，確保能存進 Firestore
                 if (base64.length > 250000) {
                     base64 = canvas.toDataURL('image/jpeg', 0.4);
                 }
@@ -587,35 +579,6 @@ function uploadIdolAvatar(event, idolId) {
         alert('✨ 頭貼已更新！');
     });
     event.target.value = '';
-}
-
-function uploadBgImage(event) {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    compressImage(file, 600, 0.55, false, base64 => {
-        appData.bgImage = base64;
-        applyBackground();
-        saveAll();
-        const kb = Math.round(base64.length / 1024);
-        alert(`✨ 背景圖片已更新！（壓縮後約 ${kb} KB）`);
-    });
-    event.target.value = '';
-}
-
-function resetBgImage() {
-    appData.bgImage = '';
-    applyBackground();
-    saveAll();
-}
-
-function applyBackground() {
-    if (appData.bgImage) {
-        document.body.style.setProperty('background-image', `url("${appData.bgImage}")`, 'important');
-        document.body.classList.add('has-custom-bg');
-    } else {
-        document.body.style.removeProperty('background-image');
-        document.body.classList.remove('has-custom-bg');
-    }
 }
 
 // --- 匯出報表與備份 ---
@@ -661,7 +624,6 @@ function importBackup(event) {
             if (!imported.idols || !imported.history) throw new Error('格式不符');
             if (!confirm('確定要匯入這個備份檔嗎？這會覆蓋目前的紀錄喔！')) return;
             appData = Object.assign(getDefaultData(), imported);
-            applyBackground();
             saveAll();
             document.getElementById('rate-story').value = appData.rates.story;
             document.getElementById('rate-post').value = appData.rates.post;
