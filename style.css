@@ -602,6 +602,11 @@ h1 {
     color: var(--blue);
 }
 
+.btn-delete {
+    background: rgba(248, 113, 113, 0.2);
+    color: var(--danger);
+}
+
 .empty-state {
     text-align: center;
     padding: 28px 16px;

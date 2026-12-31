@@ -451,6 +451,38 @@ function toggleArchive(id) {
     renderHome();
 }
 
+function deleteIdol(id) {
+    const idol = appData.idols.find(i => i.id === id);
+    if (!idol) return;
+    if (!confirm(`確定要永久刪除「${idol.name}」嗎？\n\n他所有過去的紀錄與金額都會一併抹除，無法復原喔！`)) return;
+
+    // 1. 從偶像名單移除
+    appData.idols = appData.idols.filter(i => i.id !== id);
+
+    // 2. 移除今日未結算的暫存紀錄
+    if (appData.todayCounts[id]) {
+        delete appData.todayCounts[id];
+    }
+
+    // 3. 徹底清除歷史帳本裡他的紀錄
+    Object.keys(appData.history).forEach(dateKey => {
+        if (appData.history[dateKey][id]) {
+            delete appData.history[dateKey][id];
+            if (Object.keys(appData.history[dateKey]).length === 0) {
+                delete appData.history[dateKey];
+            }
+        }
+    });
+
+    saveAll();
+    renderManageList();
+    renderHome();
+    if (document.getElementById('tab-history').classList.contains('active')) {
+        renderHistory();
+    }
+    alert(`已永久刪除「${idol.name}」及其所有紀錄。`);
+}
+
 function renderManageList() {
     const listEl = document.getElementById('manage-idol-list');
     if (appData.idols.length === 0) {
@@ -478,6 +510,7 @@ function renderManageList() {
                     <button class="small-btn ${idol.archived ? 'btn-restore' : 'btn-archive'}" onclick="toggleArchive('${idol.id}')">
                         ${idol.archived ? '恢復' : '封存'}
                     </button>
+                    ${idol.archived ? `<button class="small-btn btn-delete" onclick="deleteIdol('${idol.id}')">刪除</button>` : ''}
                 </div>
             </div>
         `;
