@@ -2,10 +2,11 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>✨ 追星存錢大作戰</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>✨ 追星存錢帳本</title>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon.png">
+    <meta name="theme-color" content="#0b1021">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -63,20 +64,20 @@
 
             <div class="stats-container">
                 <div class="stats-item">
-                    <span class="stats-label">本月總計 </span>
+                    <span class="stats-label">本月總計</span>
                     <span class="stats-value blue-val">$<span id="month-total-val">0</span></span>
                 </div>
                 <div class="stats-item">
-                    <span class="stats-label">今年累計 </span>
+                    <span class="stats-label">今年累計</span>
                     <span class="stats-value gold-val">$<span id="year-total-val">0</span></span>
                 </div>
                 <div class="stats-item">
-                    <span class="stats-label">歷史總計 </span>
+                    <span class="stats-label">歷史總計</span>
                     <span class="stats-value purple-val">$<span id="all-time-total-val">0</span></span>
                 </div>
             </div>
 
-            <p class="hint-text">點擊日期方格，可在下方修改或補記當天數據。</p>
+            <p class="hint-text">點擊日期方格，可在下方修改或補記當天數據</p>
             <div id="history-content" class="history-grid"></div>
 
             <div id="edit-area-wrap" class="edit-section" style="display:none;">
@@ -122,12 +123,12 @@
             </div>
 
             <div class="setting-card">
-                <h3>➕ 新增偶像</h3>
+                <h3>➕ 新增追星對象</h3>
                 <div class="add-idol-row">
                     <input type="text" id="new-idol-name" placeholder="輸入偶像名字...">
                     <button onclick="addIdol()" class="small-btn gold-btn">新增</button>
                 </div>
-                <p class="hint-text">已封存的偶像不會出現在首頁，但歷史紀錄與年度排行都會完整保留。</p>
+                <p class="hint-text">已封存的對象不會出現在首頁，但歷史紀錄與年度排行都會完整保留。</p>
                 <div id="manage-idol-list" class="manage-list"></div>
             </div>
 
