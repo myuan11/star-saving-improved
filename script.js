@@ -79,7 +79,7 @@ function formatDateKey(y, m, d) {
     return `${y}/${pad2(m)}/${pad2(d)}`;
 }
 
-// --- Google 登入與雲端即時監聽（無防呆攔截，主畫面書籤可直接登入） ---
+// --- Google 登入與雲端即時監聽 ---
 function loginWithGoogle() {
     const provider = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider).catch(err => {
@@ -181,7 +181,7 @@ function renderHome() {
     const activeIdols = appData.idols.filter(i => !i.archived);
 
     if (activeIdols.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">目前還沒有選擇偶像 ✨<br>點選「管理與設定」新增你的第一位偶像吧！</div>`;
+        listEl.innerHTML = `<div class="empty-state">目前還沒有設定偶像 ✨<br>點選「管理與設定」新增你的第一位偶像吧！</div>`;
         document.getElementById('today-total').innerText = '0';
         return;
     }
@@ -405,7 +405,7 @@ function renderRanking() {
         .map(id => {
             const idol = appData.idols.find(i => i.id === id);
             return {
-                name: idol ? idol.name : '未知偶像',
+                name: idol ? idol.name : '未知對象',
                 archived: idol ? idol.archived : false,
                 ...stats[id]
             };
@@ -494,7 +494,7 @@ function deleteIdol(id) {
 function renderManageList() {
     const listEl = document.getElementById('manage-idol-list');
     if (appData.idols.length === 0) {
-        listEl.innerHTML = `<p class="hint-text">還沒有任何偶像，快在上方新增吧！</p>`;
+        listEl.innerHTML = `<p class="hint-text">還沒有任何對象，快在上方新增吧！</p>`;
         return;
     }
     listEl.innerHTML = appData.idols.map(idol => {
@@ -525,14 +525,21 @@ function renderManageList() {
     }).join('');
 }
 
-// --- 圖片自動壓縮與套用（更省空間，避免超過 Firestore 1MB 上限） ---
+// --- 專為 iPhone Safari 優化的圖片壓縮與套用 ---
 function compressImage(file, maxSize, quality, isSquare, callback) {
-    const reader = new FileReader();
-    reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
+    if (!file) {
+        alert('沒有選到圖片檔案喔！');
+        return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+        try {
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
+
             if (isSquare) {
                 const size = Math.min(img.width, img.height);
                 const sx = (img.width - size) / 2;
@@ -546,17 +553,26 @@ function compressImage(file, maxSize, quality, isSquare, callback) {
                 canvas.height = Math.round(img.height * ratio);
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             }
-            callback(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.onerror = () => alert('圖片讀取失敗，請換一張照片試試看！');
-        img.src = e.target.result;
+
+            const base64 = canvas.toDataURL('image/jpeg', quality);
+            URL.revokeObjectURL(objectUrl);
+            callback(base64);
+        } catch (err) {
+            URL.revokeObjectURL(objectUrl);
+            alert('圖片壓縮失敗：' + err.message);
+        }
     };
-    reader.onerror = () => alert('檔案讀取失敗，請重試。');
-    reader.readAsDataURL(file);
+
+    img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        alert('Safari 無法讀取這張圖片格式，請試著選一張「螢幕截圖」或 JPG 照片測試看看！');
+    };
+
+    img.src = objectUrl;
 }
 
 function uploadIdolAvatar(event, idolId) {
-    const file = event.target.files[0];
+    const file = event.target.files && event.target.files[0];
     if (!file) return;
     compressImage(file, 140, 0.7, true, base64 => {
         const idol = appData.idols.find(i => i.id === idolId);
@@ -565,12 +581,13 @@ function uploadIdolAvatar(event, idolId) {
         saveAll();
         renderManageList();
         renderHome();
+        alert('✨ 頭貼已更新！');
     });
     event.target.value = '';
 }
 
 function uploadBgImage(event) {
-    const file = event.target.files[0];
+    const file = event.target.files && event.target.files[0];
     if (!file) return;
     compressImage(file, 640, 0.6, false, base64 => {
         appData.bgImage = base64;
