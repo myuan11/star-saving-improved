@@ -168,7 +168,7 @@ function renderHome() {
     const activeIdols = appData.idols.filter(i => !i.archived);
 
     if (activeIdols.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">目前還沒有追星對象 ✨<br>點「管理與設定」新增你的第一位偶像吧！</div>`;
+        listEl.innerHTML = `<div class="empty-state">目前還沒有追星對象 ✨<br>點「管理與設定」新增你的第一位偶像吧！ </div>`;
         document.getElementById('today-total').innerText = '0';
         return;
     }
