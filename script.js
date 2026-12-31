@@ -13,6 +13,9 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
+// 強制使用本機持久登入（減少手機跳轉登出機率）
+auth.setPersistence(firebase.auth.Persistence.LOCAL).catch(() => {});
+
 const STORAGE_KEY = 'starSaving2027Data';
 
 function getDefaultData() {
@@ -33,6 +36,37 @@ let isApplyingRemote = false;
 let viewingYear = new Date().getFullYear();
 let viewingMonth = new Date().getMonth() + 1;
 let currentEditingDate = '';
+
+// 偵測是否在 LINE / IG / FB / Threads 等 App 內建瀏覽器
+function isInAppBrowser() {
+    const ua = navigator.userAgent || '';
+    return /Line|Instagram|FBAN|FBAV|Threads|MicroMessenger/i.test(ua);
+}
+
+function showInAppBanner() {
+    if (!isInAppBrowser()) return;
+    if (document.getElementById('inapp-warning')) return;
+    const banner = document.createElement('div');
+    banner.id = 'inapp-warning';
+    banner.style.cssText = `
+        background: rgba(246, 201, 103, 0.2);
+        border: 1px solid rgba(246, 201, 103, 0.65);
+        color: #fde68a;
+        padding: 12px 14px;
+        border-radius: 14px;
+        margin-bottom: 14px;
+        font-size: 0.85em;
+        line-height: 1.5;
+        text-align: center;
+    `;
+    banner.innerHTML = `
+        ⚠️ <strong>偵測到你正在用 App 內建瀏覽器開啟</strong><br>
+        這裡無法登入 Google 同步喔！<br>
+        請點右下角（或右上角）<strong>⋮ / 分享</strong> → 選擇 <strong>「在 Safari / Chrome 開啟」</strong>
+    `;
+    const container = document.querySelector('.container');
+    if (container) container.insertBefore(banner, container.firstChild);
+}
 
 function loadLocalData() {
     try {
@@ -73,10 +107,25 @@ function formatDateKey(y, m, d) {
 
 // --- Google 登入與雲端即時監聽 ---
 function loginWithGoogle() {
+    // 攔截內建瀏覽器，直接給友善中文提醒
+    if (isInAppBrowser()) {
+        alert('請先改用 Safari 或 Chrome 開啟這個網址，才能正常登入 Google 同步喔！\n\n👉 點畫面右下角（或右上角）的分享 / ⋮ 按鈕，選擇「在預設瀏覽器 / Safari 開啟」。');
+        return;
+    }
+
     const provider = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider).catch(err => {
         console.error(err);
-        alert('登入失敗：' + err.message + '\n\n(提醒：請確認網頁是透過 GitHub Pages 網址開啟，且 Firebase 已授權該網域！)');
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+            alert('登入視窗被瀏覽器擋住囉！\n\n請改用手機的 Safari 或 Chrome 打開網址再試一次。');
+        } else if (err.code === 'auth/unauthorized-domain') {
+            alert('這個網址尚未在 Firebase 授權網域清單中，請通知管理員新增網域。');
+        } else if (err.code === 'auth/popup-closed-by-user') {
+            // 使用者自己關掉視窗，不用跳錯誤嚇他
+            return;
+        } else {
+            alert('登入失敗，請改用 Safari / Chrome 開啟後再試一次！\n\n(' + (err.message || err.code) + ')');
+        }
     });
 }
 
@@ -135,6 +184,7 @@ auth.onAuthStateChanged(user => {
 
 // --- 初始化 ---
 window.onload = () => {
+    showInAppBanner();
     const now = new Date();
     document.getElementById('current-date').innerText =
         `今天日期：${formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())}`;
@@ -168,7 +218,7 @@ function renderHome() {
     const activeIdols = appData.idols.filter(i => !i.archived);
 
     if (activeIdols.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">目前還沒有追星對象 ✨<br>點「管理與設定」新增你的第一位偶像吧！ </div>`;
+        listEl.innerHTML = `<div class="empty-state">目前還沒有追星對象 ✨<br>點右上角「管理與設定」新增你的第一位偶像吧！</div>`;
         document.getElementById('today-total').innerText = '0';
         return;
     }
@@ -244,7 +294,7 @@ function settleDay() {
     appData.todayCounts = {};
     saveAll();
     renderHome();
-    alert(`✨ 已成功將 $${total} 存入 ${dateKey} 的帳本！`);
+    alert(`✨ 已成功將 $${total} 存入 ${dateKey} 的星空帳本！`);
 }
 
 // --- 歷史帳本 ---
@@ -317,7 +367,7 @@ function openEdit(dateKey) {
     const listArea = document.getElementById('idol-edit-list');
 
     if (appData.idols.length === 0) {
-        listArea.innerHTML = `<p class="hint-text">請先至「管理與設定」新增偶像。</p>`;
+        listArea.innerHTML = `<p class="hint-text">請先至「管理與設定」新增偶像對象。</p>`;
     } else {
         listArea.innerHTML = appData.idols.map(idol => {
             const rec = dayObj[idol.id] || { story: 0, post: 0 };
@@ -454,17 +504,12 @@ function toggleArchive(id) {
 function deleteIdol(id) {
     const idol = appData.idols.find(i => i.id === id);
     if (!idol) return;
-    if (!confirm(`確定要永久刪除「${idol.name}」嗎？\n\n${idol.name}所有過去的紀錄與金額都會一併抹除，無法復原喔！`)) return;
+    if (!confirm(`確定要永久刪除「${idol.name}」嗎？\n\n他所有過去的紀錄與金額都會一併抹除，無法復原喔！`)) return;
 
-    // 1. 從偶像名單移除
     appData.idols = appData.idols.filter(i => i.id !== id);
-
-    // 2. 移除今日未結算的暫存紀錄
     if (appData.todayCounts[id]) {
         delete appData.todayCounts[id];
     }
-
-    // 3. 徹底清除歷史帳本裡他的紀錄
     Object.keys(appData.history).forEach(dateKey => {
         if (appData.history[dateKey][id]) {
             delete appData.history[dateKey][id];
