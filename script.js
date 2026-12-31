@@ -168,7 +168,7 @@ function renderHome() {
     const activeIdols = appData.idols.filter(i => !i.archived);
 
     if (activeIdols.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">目前還沒有追星對象 ✨<br>點右上角「管理與設定」新增你的第一位偶像吧！</div>`;
+        listEl.innerHTML = `<div class="empty-state">目前還沒有追星對象 ✨<br>點「管理與設定」新增你的第一位偶像吧！</div>`;
         document.getElementById('today-total').innerText = '0';
         return;
     }
@@ -244,7 +244,7 @@ function settleDay() {
     appData.todayCounts = {};
     saveAll();
     renderHome();
-    alert(`✨ 已成功將 $${total} 存入 ${dateKey} 的星空帳本！`);
+    alert(`✨ 已成功將 $${total} 存入 ${dateKey} 的帳本！`);
 }
 
 // --- 歷史帳本 ---
@@ -317,7 +317,7 @@ function openEdit(dateKey) {
     const listArea = document.getElementById('idol-edit-list');
 
     if (appData.idols.length === 0) {
-        listArea.innerHTML = `<p class="hint-text">請先至「管理與設定」新增偶像對象。</p>`;
+        listArea.innerHTML = `<p class="hint-text">請先至「管理與設定」新增偶像。</p>`;
     } else {
         listArea.innerHTML = appData.idols.map(idol => {
             const rec = dayObj[idol.id] || { story: 0, post: 0 };
@@ -454,7 +454,7 @@ function toggleArchive(id) {
 function deleteIdol(id) {
     const idol = appData.idols.find(i => i.id === id);
     if (!idol) return;
-    if (!confirm(`確定要永久刪除「${idol.name}」嗎？\n\n他所有過去的紀錄與金額都會一併抹除，無法復原喔！`)) return;
+    if (!confirm(`確定要永久刪除「${idol.name}」嗎？\n\n${idol.name}所有過去的紀錄與金額都會一併抹除，無法復原喔！`)) return;
 
     // 1. 從偶像名單移除
     appData.idols = appData.idols.filter(i => i.id !== id);
