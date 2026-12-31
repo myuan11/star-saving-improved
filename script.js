@@ -596,7 +596,8 @@ function uploadBgImage(event) {
         appData.bgImage = base64;
         applyBackground();
         saveAll();
-        alert('✨ 背景圖片已更新！');
+        const kb = Math.round(base64.length / 1024);
+        alert(`✨ 背景圖片已更新！（壓縮後約 ${kb} KB）`);
     });
     event.target.value = '';
 }
@@ -609,10 +610,10 @@ function resetBgImage() {
 
 function applyBackground() {
     if (appData.bgImage) {
-        document.body.style.backgroundImage = `url(${appData.bgImage})`;
+        document.body.style.setProperty('background-image', `url("${appData.bgImage}")`, 'important');
         document.body.classList.add('has-custom-bg');
     } else {
-        document.body.style.backgroundImage = '';
+        document.body.style.removeProperty('background-image');
         document.body.classList.remove('has-custom-bg');
     }
 }
