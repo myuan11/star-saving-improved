@@ -59,7 +59,7 @@ function saveAll() {
             .then(() => setSyncStatus('☁️ 已即時同步到雲端', true))
             .catch(err => {
                 console.error('雲端同步失敗:', err);
-                setSyncStatus('⚠️ 雲端同步失敗（可能圖片過大），已暫存於本機', false);
+                setSyncStatus('⚠️ 雲端同步失敗，已暫存於本機', false);
             });
     }
 }
@@ -525,26 +525,19 @@ function renderManageList() {
     }).join('');
 }
 
-// --- 圖片壓縮與套用（相容電腦與 iPhone Safari） ---
+// --- 穩定版圖片壓縮（多大都能自動壓小，不再亂報太大） ---
 function compressImage(file, maxSize, quality, isSquare, callback) {
-    if (!file) {
-        alert('沒有選到圖片檔案喔！');
-        return;
-    }
+    if (!file) return;
 
     const reader = new FileReader();
     reader.onload = e => {
-        const dataUrl = e.target.result;
         const img = new Image();
         img.onload = () => {
             try {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                if (!ctx) throw new Error('瀏覽器不支援 Canvas');
-
                 const w = img.naturalWidth || img.width;
                 const h = img.naturalHeight || img.height;
-                if (!w || !h) throw new Error('無法取得圖片尺寸');
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
 
                 if (isSquare) {
                     const size = Math.min(w, h);
@@ -560,20 +553,20 @@ function compressImage(file, maxSize, quality, isSquare, callback) {
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                 }
 
-                const resultBase64 = canvas.toDataURL('image/jpeg', quality);
-                callback(resultBase64);
-            } catch (err) {
-                if (file.size < 450 * 1024) {
-                    callback(dataUrl);
-                } else {
-                    alert('圖片壓縮失敗：' + err.message + '\n\n請試著換一張檔案小一點的 JPG 或截圖。');
+                let base64 = canvas.toDataURL('image/jpeg', quality);
+                // 如果還是太大，再自動降一階畫質，確保能存進 Firestore
+                if (base64.length > 250000) {
+                    base64 = canvas.toDataURL('image/jpeg', 0.4);
                 }
+                callback(base64);
+            } catch (err) {
+                alert('圖片處理失敗：' + (err.message || err));
             }
         };
         img.onerror = () => {
-            alert('瀏覽器無法讀取這張圖片格式，請換一張 JPG / PNG 或螢幕截圖試試看！');
+            alert('這張圖片格式無法讀取，請試著換一張 JPG / PNG 照片。');
         };
-        img.src = dataUrl;
+        img.src = e.target.result;
     };
     reader.onerror = () => {
         alert('檔案讀取失敗，請重試。');
@@ -599,7 +592,7 @@ function uploadIdolAvatar(event, idolId) {
 function uploadBgImage(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-    compressImage(file, 640, 0.6, false, base64 => {
+    compressImage(file, 600, 0.55, false, base64 => {
         appData.bgImage = base64;
         applyBackground();
         saveAll();
